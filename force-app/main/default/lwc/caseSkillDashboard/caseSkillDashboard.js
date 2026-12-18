@@ -60,6 +60,14 @@ export default class CaseSkillDashboard extends LightningElement {
   @api cardTitle = "Case Skill History";
   @api pageSize = 10;
 
+  /**
+   * Not used: the tracked fields are fixed (SKILL_FIELDS). Kept only because Salesforce refuses to
+   * deploy a component that drops a setting while it is placed on a Lightning page, and earlier
+   * versions had these two settings.
+   */
+  @api fieldApiNames;
+  @api priorityFieldApiName;
+
   rangeOptions = RANGE_OPTIONS;
   changeOptions = CHANGE_OPTIONS;
 

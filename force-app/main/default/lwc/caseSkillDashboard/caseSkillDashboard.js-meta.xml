@@ -12,6 +12,18 @@
     <targetConfigs>
         <targetConfig targets="lightning__AppPage,lightning__HomePage">
             <property name="cardTitle" type="String" label="Title" default="Case Skill History" />
+            <property
+                name="fieldApiNames"
+                type="String"
+                label="Not used (fields are fixed)"
+                description="No longer used: the dashboard always tracks Skill Practice, Skill Region and Skill Priority. Kept so the component deploys to pages that used an earlier version."
+            />
+            <property
+                name="priorityFieldApiName"
+                type="String"
+                label="Not used (priority field is fixed)"
+                description="No longer used: the priority field is always Skill Priority. Kept so the component deploys to pages that used an earlier version."
+            />
             <property name="pageSize" type="Integer" label="Cases per page" default="10" min="5" max="100" />
         </targetConfig>
     </targetConfigs>
