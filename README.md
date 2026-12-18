@@ -21,14 +21,19 @@ No objects or fields are created: the component uses the fields above as they al
 
 - **Filters:** date range (skill activity), current Skill Priority, record type, Skill Practice, Skill Region, skill changes (any, changed at least once, multiple changes, never changed), changed field, and case number or subject search.
 - **Summary:** open cases with skill records, cases with a skill change, cases with multiple changes, total changes, and changes per field.
-- **Table:** 10 cases per page. Columns: case, subject, record type, owner, current value and change history for each field, skill record count, change count and last change date. Columns sort; Skill Priority sorts P-Escalated, then P1, P2, P3.
+- **Table:** 10 cases per page. Columns: case, subject, record type, owner, current value and change history for each field, change count and last change date. Columns sort; Skill Priority sorts P-Escalated, then P1, P2, P3.
 - **View details:** a button on each row opens the case's full skill history: current Skill Practice, Skill Region and Skill Priority, then every assignment, reassignment and tracked edit (newest first) with old → new values, date, user and a link to the skill record.
+
+## Case record page component
+
+`caseSkillHistory` (**Case Skill History** in Lightning App Builder) goes on the Case record page. It shows the case's current Skill Practice, Skill Region and Skill Priority, each with the date it took that value. When the skill has changed, a **Show history (N changes)** link expands the full history, newest first: every assignment, reassignment and tracked edit, with old → new values, date and user. It reloads when the case is saved, and has no App Builder settings.
 
 ## Files
 
 ```
 force-app/main/default/
   lwc/caseSkillDashboard/                      the dashboard component
+  lwc/caseSkillHistory/                        the Case record page component
   classes/CaseSkillDashboardController.cls     dashboard data and filter options
   classes/CaseSkillHistoryController.cls       per-case skill history logic
   classes/*Test.cls                            Apex tests
@@ -46,7 +51,7 @@ sf project deploy start --manifest manifest/client-package.xml --target-org <ali
 Then:
 
 1. Assign the **Case Skill Dashboard Access** permission set to dashboard users. They also need read access to Case, Case Skill, and the Skill Practice, Skill Region, Skill Priority and Tracking Case Id fields.
-2. Add **Case Skill History Dashboard** to a Home page or App page in Lightning App Builder.
+2. Add **Case Skill History Dashboard** to a Home page or App page, and **Case Skill History** to the Case record page, in Lightning App Builder.
 3. Optional: turn on field history tracking for Skill Practice, Skill Region and Skill Priority on Case Skill, so that edits to existing records count as changes.
 
 ### Test requirements

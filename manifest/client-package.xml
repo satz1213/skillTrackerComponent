@@ -18,6 +18,7 @@
     </types>
     <types>
         <members>caseSkillDashboard</members>
+        <members>caseSkillHistory</members>
         <name>LightningComponentBundle</name>
     </types>
     <types>

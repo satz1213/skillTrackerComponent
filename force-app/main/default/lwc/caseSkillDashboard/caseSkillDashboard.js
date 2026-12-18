@@ -397,7 +397,6 @@ export default class CaseSkillDashboard extends LightningElement {
       cols.push({ label: `${label} history`, fieldName: `path${i}`, sortable: false, wrapText: true, initialWidth: 240 });
     });
     cols.push(
-      { label: "Skill records", fieldName: "skillRecordCount", type: "number", sortable: true, initialWidth: 110 },
       {
         label: "Changes",
         fieldName: "changeCount",
@@ -570,9 +569,8 @@ export default class CaseSkillDashboard extends LightningElement {
   get detailsSummary() {
     const d = this.details;
     if (!d) return "";
-    const records = `${d.skillRecordCount} skill record${d.skillRecordCount === 1 ? "" : "s"}`;
     const changes = `${d.totalChanges} change${d.totalChanges === 1 ? "" : "s"}`;
-    return d.subject ? `${d.subject} · ${records} · ${changes}` : `${records} · ${changes}`;
+    return d.subject ? `${d.subject} · ${changes}` : changes;
   }
 
   get detailsFields() {

@@ -1,0 +1,83 @@
+<template>
+  <article class="slds-card shell">
+    <header class="head">
+      <div class="head-title">
+        <lightning-icon icon-name="standard:skill" size="small" alternative-text=""></lightning-icon>
+        <h2 class="slds-card__header-title">Case Skill</h2>
+      </div>
+      <lightning-button-icon icon-name="utility:refresh" variant="border-filled" size="small" alternative-text="Refresh" title="Refresh" onclick={handleRefresh}></lightning-button-icon>
+    </header>
+
+    <div class="body">
+      <template lwc:if={isLoading}>
+        <lightning-spinner alternative-text="Loading skill" size="small"></lightning-spinner>
+      </template>
+
+      <template lwc:if={errorMessage}>
+        <p class="notice notice_error" role="alert">{errorMessage}</p>
+      </template>
+
+      <template lwc:elseif={noSkill}>
+        <p class="muted">No skill has been assigned to this case yet.</p>
+      </template>
+
+      <template lwc:elseif={hasSkill}>
+        <!-- Current skill -->
+        <dl class="current">
+          <template for:each={currentFields} for:item="f">
+            <div key={f.key} class="field">
+              <dt class="label">{f.label}</dt>
+              <dd class={f.valueClass}>{f.value}</dd>
+              <dd class="muted">{f.since}</dd>
+            </div>
+          </template>
+        </dl>
+
+        <!-- History, only when there is something to show -->
+        <template lwc:if={hasHistory}>
+          <button type="button" class="toggle" aria-expanded={expandedAttr} aria-controls="skill-history" onclick={toggleHistory}>
+            <lightning-icon icon-name={toggleIcon} size="xx-small" alternative-text=""></lightning-icon>
+            <span>{toggleLabel}</span>
+          </button>
+
+          <template lwc:if={isExpanded}>
+            <div id="skill-history" class="history">
+              <template lwc:if={historyOff}>
+                <p class="notice">History tracking is off for Case Skill, so only new skill records show here; edits to an existing record aren't recorded.</p>
+              </template>
+              <ol class="timeline">
+                <template for:each={events} for:item="e">
+                  <li key={e.key} class="event">
+                    <span class={e.dotClass} aria-hidden="true"></span>
+                    <div class="event-head">
+                      <span class="event-title">{e.title}</span>
+                      <span class="muted">{e.when} · {e.who}</span>
+                    </div>
+                    <ul class="changes">
+                      <template for:each={e.changes} for:item="c">
+                        <li key={c.key} class="change">
+                          <span class="change-label">{c.label}</span>
+                          <span class="change-values">
+                            <template lwc:if={c.showOld}>
+                              <span class="old">{c.oldValue}</span>
+                              <span aria-hidden="true">→</span>
+                              <span class="slds-assistive-text">changed to</span>
+                            </template>
+                            <span class="new">{c.newValue}</span>
+                          </span>
+                        </li>
+                      </template>
+                    </ul>
+                  </li>
+                </template>
+              </ol>
+            </div>
+          </template>
+        </template>
+        <template lwc:else>
+          <p class="muted no-changes">The skill hasn't changed since it was assigned.</p>
+        </template>
+      </template>
+    </div>
+  </article>
+</template>
