@@ -121,6 +121,7 @@
                 sorted-by={sortedBy}
                 sorted-direction={sortDirection}
                 onsort={handleSort}
+                onrowaction={handleRowAction}
               ></lightning-datatable>
             </div>
             <nav class="pager" aria-label="Case table pages">
@@ -145,5 +146,86 @@
       </template>
     </div>
   </article>
+
+  <!-- "View details": one case's full skill history -->
+  <template lwc:if={isDetailsOpen}>
+    <section role="dialog" tabindex="-1" aria-modal="true" aria-label={detailsTitle} class="slds-modal slds-fade-in-open slds-modal_medium" onkeydown={handleDetailsKeydown}>
+      <div class="slds-modal__container">
+        <button class="slds-button slds-button_icon slds-modal__close" title="Close" onclick={closeDetails}>
+          <lightning-icon icon-name="utility:close" size="small" variant="inverse" alternative-text="Close"></lightning-icon>
+        </button>
+        <div class="slds-modal__header">
+          <h2 class="slds-modal__title slds-hyphenate">{detailsTitle}</h2>
+          <p class="muted">{detailsSummary}</p>
+        </div>
+        <div class="slds-modal__content slds-p-around_medium d-body">
+          <template lwc:if={detailsLoading}>
+            <lightning-spinner alternative-text="Loading skill history" size="small"></lightning-spinner>
+          </template>
+          <template lwc:if={detailsError}>
+            <div class="notice notice-error" role="alert">{detailsError}</div>
+          </template>
+          <template lwc:if={details}>
+            <section class="d-current" aria-label="Current values">
+              <template for:each={detailsFields} for:item="f">
+                <div key={f.key} class="d-tile">
+                  <div class="d-tile-label">{f.label}</div>
+                  <div class="d-tile-value">{f.value}</div>
+                  <div class="muted">{f.since}</div>
+                  <div class="muted">{f.changes}</div>
+                </div>
+              </template>
+            </section>
+            <template lwc:if={detailsHistoryOff}>
+              <div class="notice">
+                <lightning-icon icon-name="utility:info" size="x-small" alternative-text=""></lightning-icon>
+                <span>History tracking is off for Case Skill, so only new skill records show here; edits to an existing record aren't recorded.</span>
+              </div>
+            </template>
+            <template lwc:if={hasDetailsEvents}>
+              <ol class="d-timeline">
+                <template for:each={detailsEvents} for:item="e">
+                  <li key={e.key} class="d-event">
+                    <div class="d-event-head">
+                      <span class="d-event-title">{e.title}</span>
+                      <span class="muted">{e.when} · {e.who}</span>
+                    </div>
+                    <ul class="d-changes">
+                      <template for:each={e.changes} for:item="c">
+                        <li key={c.key} class={c.rowClass}>
+                          <span class="d-change-label">{c.label}</span>
+                          <span class="d-change-values">
+                            <template lwc:if={c.showOld}>
+                              <span class="d-old">{c.oldValue}</span>
+                              <span aria-hidden="true">→</span>
+                              <span class="slds-assistive-text">changed to</span>
+                            </template>
+                            <span class="d-new">{c.newValue}</span>
+                            <template lwc:if={c.unchanged}>
+                              <span class="muted">(unchanged)</span>
+                            </template>
+                          </span>
+                        </li>
+                      </template>
+                    </ul>
+                    <template lwc:if={e.recordUrl}>
+                      <a href={e.recordUrl} class="d-record-link">Open skill record</a>
+                    </template>
+                  </li>
+                </template>
+              </ol>
+            </template>
+            <template lwc:else>
+              <p class="muted">No skill records for this case.</p>
+            </template>
+          </template>
+        </div>
+        <div class="slds-modal__footer">
+          <lightning-button label="Close" onclick={closeDetails}></lightning-button>
+        </div>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+  </template>
 
 </template>

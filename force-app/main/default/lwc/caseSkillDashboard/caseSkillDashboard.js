@@ -1,7 +1,9 @@
 import { LightningElement, api, wire } from "lwc";
 import LOCALE from "@salesforce/i18n/locale";
+import TIME_ZONE from "@salesforce/i18n/timeZone";
 import getFilterOptions from "@salesforce/apex/CaseSkillDashboardController.getFilterOptions";
 import getDashboard from "@salesforce/apex/CaseSkillDashboardController.getDashboard";
+import getCaseHistory from "@salesforce/apex/CaseSkillDashboardController.getCaseHistory";
 
 const DEFAULT_FIELDS = "Skill_Region__c,Skill_Priority__c";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +26,9 @@ const CHANGE_OPTIONS = [
 const numberFormat = new Intl.NumberFormat(LOCALE);
 const percentFormat = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 0 });
 const longDayFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeZone: "UTC" });
+const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE });
+
+const EVENT_TITLES = { assigned: "Skill assigned", reassigned: "Skill reassigned", updated: "Skill updated" };
 
 /** yyyy-mm-dd for a local date. */
 function isoDate(d) {
@@ -67,6 +72,10 @@ export default class CaseSkillDashboard extends LightningElement {
   sortDirection = "desc";
   pageNumber = 1;
   openDropdown = null;
+  details; // the case shown in the "View details" pop-up
+  detailsLoading = false;
+  detailsError;
+  detailsCaseNumber;
   _timer;
   _requestId = 0;
 
@@ -253,7 +262,7 @@ export default class CaseSkillDashboard extends LightningElement {
 
   /**
    * The multi-select filters in display order: current skill priority, record type, then the
-   * other skill fields (Practice, Region).
+   * other skill fields (Skill Region).
    */
   get dropdowns() {
     const fields = this.options?.fields || [];
@@ -406,6 +415,11 @@ export default class CaseSkillDashboard extends LightningElement {
         sortable: true,
         initialWidth: 170,
         typeAttributes: { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }
+      },
+      {
+        type: "button",
+        initialWidth: 120,
+        typeAttributes: { label: "View details", name: "details", variant: "base", title: "View this case's skill history" }
       }
     );
     return cols;
@@ -527,6 +541,94 @@ export default class CaseSkillDashboard extends LightningElement {
 
   nextPage() {
     if (!this.isLastPage) this.pageNumber += 1;
+  }
+
+  // ------------------------------------------------------------------ "View details" pop-up
+
+  async handleRowAction(event) {
+    const { action, row } = event.detail;
+    if (action.name !== "details") return;
+    this.detailsCaseNumber = row.caseNumber;
+    this.details = undefined;
+    this.detailsError = undefined;
+    this.detailsLoading = true;
+    try {
+      this.details = await getCaseHistory({ caseId: row.caseId, fieldApiNames: this.fieldList });
+    } catch (e) {
+      this.detailsError = this.reduceError(e);
+    } finally {
+      this.detailsLoading = false;
+    }
+  }
+
+  get isDetailsOpen() {
+    return !!this.detailsCaseNumber;
+  }
+
+  get detailsTitle() {
+    return `Skill history · Case ${this.detailsCaseNumber}`;
+  }
+
+  get detailsSummary() {
+    const d = this.details;
+    if (!d) return "";
+    const records = `${d.skillRecordCount} skill record${d.skillRecordCount === 1 ? "" : "s"}`;
+    const changes = `${d.totalChanges} change${d.totalChanges === 1 ? "" : "s"}`;
+    return d.subject ? `${d.subject} · ${records} · ${changes}` : `${records} · ${changes}`;
+  }
+
+  get detailsFields() {
+    return (this.details?.fields || []).map((f) => ({
+      key: f.label,
+      label: f.label,
+      value: f.currentValue ?? "Not set",
+      since: f.currentSince ? `Since ${dateTimeFormat.format(new Date(f.currentSince))}` : "",
+      changes: `${f.changeCount} change${f.changeCount === 1 ? "" : "s"}`
+    }));
+  }
+
+  get detailsEvents() {
+    return (this.details?.events || []).map((e, i) => {
+      const changed = e.changes.filter((c) => c.changed);
+      let title = EVENT_TITLES[e.kind] || "Skill changed";
+      if (e.kind === "updated" && changed.length === 1) title = `${changed[0].label} changed`;
+      return {
+        key: `${e.kind}-${i}`,
+        title,
+        when: e.changedDate ? dateTimeFormat.format(new Date(e.changedDate)) : "",
+        who: e.userName || "Unknown user",
+        recordUrl: e.skillRecordId ? `/lightning/r/Case_Skill__c/${e.skillRecordId}/view` : null,
+        changes: e.changes
+          .filter((c) => c.changed || e.kind !== "updated")
+          .map((c) => ({
+            key: c.label,
+            label: c.label,
+            showOld: e.kind !== "assigned" && c.changed,
+            oldValue: c.oldValue ?? "Blank",
+            newValue: c.newValue ?? "Blank",
+            unchanged: !c.changed && e.kind !== "assigned",
+            rowClass: c.changed || e.kind === "assigned" ? "d-change" : "d-change d-change_unchanged"
+          }))
+      };
+    });
+  }
+
+  get hasDetailsEvents() {
+    return this.detailsEvents.length > 0;
+  }
+
+  get detailsHistoryOff() {
+    return this.details && !this.details.historyTracked;
+  }
+
+  closeDetails() {
+    this.detailsCaseNumber = undefined;
+    this.details = undefined;
+    this.detailsError = undefined;
+  }
+
+  handleDetailsKeydown(event) {
+    if (event.key === "Escape") this.closeDetails();
   }
 
   handleSort(event) {

@@ -162,6 +162,84 @@ public with sharing class CaseSkillDashboardController {
         return result;
     }
 
+    // ------------------------------------------------------------------ case details
+
+    /** One case's full skill history, for the dashboard's "View details" pop-up. Newest event first. */
+    @AuraEnabled
+    public static CaseDetails getCaseHistory(Id caseId, List<String> fieldApiNames) {
+        if (caseId == null || caseId.getSobjectType() != Case.SObjectType) {
+            throw handled('A valid Case Id is required.');
+        }
+        List<Schema.DescribeFieldResult> fields = CaseSkillHistoryController.resolveFields(
+            fieldList(fieldApiNames)
+        );
+        if (fields.isEmpty()) {
+            throw handled(
+                'None of the configured fields exist on Case Skill or are visible to you.'
+            );
+        }
+        List<Case> cases = Database.queryWithBinds(
+            'SELECT Id, CaseNumber, Subject FROM Case WHERE Id = :caseId LIMIT 1',
+            new Map<String, Object>{ 'caseId' => caseId },
+            AccessLevel.USER_MODE
+        );
+        if (cases.isEmpty()) {
+            throw handled('The case was not found, or you cannot access it.');
+        }
+        Boolean historyTracked = CaseSkillHistoryController.isHistoryTracked();
+        List<SObject> skills = querySkillRecords(cases, fields).get(caseId);
+        skills = skills == null ? new List<SObject>() : skills;
+        List<CaseSkillHistoryController.HistoryRow> rows = new List<CaseSkillHistoryController.HistoryRow>();
+        if (historyTracked && !skills.isEmpty()) {
+            rows = CaseSkillHistoryController.queryHistory(
+                new Map<Id, SObject>(skills).keySet(),
+                fields,
+                MAX_HISTORY_ROWS
+            );
+        }
+        CaseSkillHistoryController.SkillHistory h = CaseSkillHistoryController.build(
+            fields,
+            skills,
+            rows
+        );
+
+        Map<String, String> labelByApi = new Map<String, String>();
+        CaseDetails details = new CaseDetails();
+        details.caseId = caseId;
+        details.caseNumber = cases[0].CaseNumber;
+        details.subject = cases[0].Subject;
+        details.historyTracked = historyTracked;
+        details.skillRecordCount = h.skillRecordCount;
+        details.totalChanges = h.totalChanges;
+        for (CaseSkillHistoryController.FieldInfo info : h.fields) {
+            labelByApi.put(info.apiName, info.label);
+            DetailField f = new DetailField();
+            f.label = info.label;
+            f.currentValue = info.currentValue;
+            f.currentSince = info.currentSince;
+            f.changeCount = info.changeCount;
+            details.fields.add(f);
+        }
+        for (Integer i = h.events.size() - 1; i >= 0; i--) {
+            CaseSkillHistoryController.ChangeEvent e = h.events[i];
+            DetailEvent d = new DetailEvent();
+            d.kind = e.kind;
+            d.changedDate = e.changedDate;
+            d.userName = e.userName;
+            d.skillRecordId = e.skillRecordId;
+            for (CaseSkillHistoryController.FieldChange c : e.changes) {
+                DetailChange dc = new DetailChange();
+                dc.label = labelByApi.get(c.fieldApiName);
+                dc.oldValue = c.oldValue;
+                dc.newValue = c.newValue;
+                dc.changed = c.changed;
+                d.changes.add(dc);
+            }
+            details.events.add(d);
+        }
+        return details;
+    }
+
     // ------------------------------------------------------------------ queries
 
     /** Cases with a skill record created, or a tracked skill edit, in the date range. */
@@ -575,6 +653,63 @@ public with sharing class CaseSkillDashboardController {
             this.label = label;
             this.count = count;
         }
+    }
+
+    public class CaseDetails {
+        @AuraEnabled
+        public Id caseId;
+        @AuraEnabled
+        public String caseNumber;
+        @AuraEnabled
+        public String subject;
+        @AuraEnabled
+        public Boolean historyTracked;
+        @AuraEnabled
+        public Integer skillRecordCount;
+        @AuraEnabled
+        public Integer totalChanges;
+        @AuraEnabled
+        public List<DetailField> fields = new List<DetailField>();
+        /** Newest first. */
+        @AuraEnabled
+        public List<DetailEvent> events = new List<DetailEvent>();
+    }
+
+    public class DetailField {
+        @AuraEnabled
+        public String label;
+        @AuraEnabled
+        public String currentValue;
+        @AuraEnabled
+        public Datetime currentSince;
+        @AuraEnabled
+        public Integer changeCount;
+    }
+
+    public class DetailEvent {
+        /** assigned (first skill record), reassigned (a later record) or updated (an edit). */
+        @AuraEnabled
+        public String kind;
+        @AuraEnabled
+        public Datetime changedDate;
+        @AuraEnabled
+        public String userName;
+        @AuraEnabled
+        public Id skillRecordId;
+        @AuraEnabled
+        public List<DetailChange> changes = new List<DetailChange>();
+    }
+
+    public class DetailChange {
+        @AuraEnabled
+        public String label;
+        @AuraEnabled
+        public String oldValue;
+        @AuraEnabled
+        public String newValue;
+        /** False when a new skill record kept this field's value. */
+        @AuraEnabled
+        public Boolean changed;
     }
 
     public class CaseRow {

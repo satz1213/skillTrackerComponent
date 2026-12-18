@@ -285,3 +285,106 @@
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
+
+/* ------------------------------------------------------------ "View details" pop-up */
+.d-body {
+  position: relative;
+  min-height: 8rem;
+}
+.d-current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.d-tile {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.d-tile-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.d-tile-value {
+  margin: 0.125rem 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.d-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--line);
+}
+.d-event {
+  position: relative;
+  margin: 0 0 0.75rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.d-event::before {
+  content: "";
+  position: absolute;
+  top: 0.875rem;
+  left: -1.4375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #747474;
+}
+.d-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+.d-event-title {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.d-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.d-change {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) 1fr;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-top: 1px dashed var(--line);
+  font-size: 0.8125rem;
+}
+.d-change:first-child {
+  border-top: none;
+}
+.d-change_unchanged {
+  opacity: 0.6;
+}
+.d-change-label {
+  color: var(--text-secondary);
+}
+.d-change-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.d-old {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+.d-new {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.d-record-link {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+}

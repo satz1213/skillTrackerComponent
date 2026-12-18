@@ -21,6 +21,7 @@ No objects or fields are created: the component uses the fields above as they al
 - **Filters:** date range (skill activity), current Skill Priority, record type, Skill Region, skill changes (any, changed at least once, multiple changes, never changed), changed field, and case number or subject search.
 - **Summary:** open cases with skill records, cases with a skill change, cases with multiple changes, total changes, and changes per field.
 - **Table:** 10 cases per page. Columns: case, subject, record type, owner, current value and change history for each field, skill record count, change count and last change date. Columns sort; Skill Priority sorts P-Escalated, then P1, P2, P3.
+- **View details:** a button on each row opens the case's full skill history: current Skill Region and Skill Priority, then every assignment, reassignment and tracked edit (newest first) with old → new values, date, user and a link to the skill record.
 
 ## Files
 

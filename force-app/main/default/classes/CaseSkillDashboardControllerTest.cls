@@ -186,6 +186,38 @@ private class CaseSkillDashboardControllerTest {
     }
 
     @IsTest
+    static void returnsOneCaseHistoryNewestFirst() {
+        Fixture fx = setup();
+        Test.startTest();
+        CaseSkillDashboardController.CaseDetails d = CaseSkillDashboardController.getCaseHistory(fx.changed.Id, FIELDS);
+        Test.stopTest();
+
+        Assert.isNotNull(d.caseNumber);
+        Assert.areEqual(3, d.skillRecordCount);
+        Assert.areEqual(3, d.events.size());
+        Assert.areEqual('reassigned', d.events[0].kind, 'newest first');
+        Assert.areEqual('assigned', d.events[2].kind);
+        Assert.areEqual(label('Skill_Priority__c', 1), d.events[0].changes[1].oldValue);
+        Assert.areEqual(label('Skill_Priority__c', 2), d.events[0].changes[1].newValue);
+        Assert.areEqual(label('Skill_Region__c', 1), d.fields[0].currentValue);
+        Assert.areEqual(2, d.fields[1].changeCount);
+        Assert.isNotNull(d.events[0].userName);
+
+        try {
+            CaseSkillDashboardController.getCaseHistory(UserInfo.getUserId(), FIELDS);
+            Assert.fail('expected an exception for a non-Case Id');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains('Case Id'));
+        }
+        try {
+            CaseSkillDashboardController.getCaseHistory(fx.changed.Id, new List<String>{ 'Nope__c' });
+            Assert.fail('expected an exception when no field resolves');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains('fields'));
+        }
+    }
+
+    @IsTest
     static void returnsFilterOptions() {
         CaseSkillDashboardController.FilterOptions options = CaseSkillDashboardController.getFilterOptions(null);
         Assert.areEqual(2, options.fields.size(), 'Skill Region and Skill Priority by default');
