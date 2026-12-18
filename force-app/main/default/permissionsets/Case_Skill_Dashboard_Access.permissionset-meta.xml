@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Case Skill Dashboard Access</label>
+    <description>Lets users run the Case Skill dashboard (its Apex classes). Users also need read access to Case, Case Skill and the Skill Region, Skill Priority and Tracking Case Id fields.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <classAccesses>
+        <apexClass>CaseSkillDashboardController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>CaseSkillHistoryController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+</PermissionSet>

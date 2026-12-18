@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Case Skill dashboard: everything to deploy to the client org, and nothing else.
+    Uses the client's existing Case_Skill__c fields (Skill_Region__c, Skill_Priority__c,
+    Tracking_Case_Id__c); no object or field definitions are included, so nothing in the
+    client's schema is changed.
+
+    sf project deploy start - -manifest manifest/client-package.xml - -target-org <client alias>
+        - -test-level RunSpecifiedTests - -tests CaseSkillDashboardControllerTest - -tests CaseSkillHistoryControllerTest
+-->
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>CaseSkillDashboardController</members>
+        <members>CaseSkillDashboardControllerTest</members>
+        <members>CaseSkillHistoryController</members>
+        <members>CaseSkillHistoryControllerTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>caseSkillDashboard</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Case_Skill_Dashboard_Access</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>62.0</version>
+</Package>

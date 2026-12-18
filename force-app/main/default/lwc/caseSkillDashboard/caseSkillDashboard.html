@@ -1,0 +1,149 @@
+<template>
+  <article class="slds-card shell">
+    <!-- Header -->
+    <header class="head">
+      <div class="head-title">
+        <lightning-icon icon-name="standard:skill" size="medium" alternative-text=""></lightning-icon>
+        <div>
+          <h1 class="title">{cardTitle}</h1>
+          <p class="subtitle">{rangeLabel}</p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <lightning-button-icon icon-name="utility:refresh" variant="border-filled" alternative-text="Refresh" title="Refresh" onclick={handleRefresh}></lightning-button-icon>
+      </div>
+    </header>
+
+    <!-- Filters: one row, wrapping on narrow screens -->
+    <section class="filters" aria-label="Filters">
+      <lightning-combobox class="f-range" label="Date range" value={filters.range} options={rangeOptions} onchange={handleRange}></lightning-combobox>
+      <template lwc:if={isCustomRange}>
+        <lightning-input class="f-date" type="date" label="From" data-name="fromDate" value={filters.fromDate} onchange={handleDate}></lightning-input>
+        <lightning-input class="f-date" type="date" label="To" data-name="toDate" value={filters.toDate} onchange={handleDate}></lightning-input>
+      </template>
+      <template for:each={dropdowns} for:item="dd">
+        <div key={dd.key} class="ms-field" onclick={keepDropdownOpen} onkeydown={handleDropdownKeydown}>
+          <span class="ms-label">{dd.label}</span>
+          <div class={dd.dropdownClass}>
+            <button type="button" class={dd.buttonClass} data-key={dd.key} aria-haspopup="listbox" aria-expanded={dd.expanded} aria-label={dd.buttonLabel} onclick={toggleDropdown}>
+              <span class="ms-summary">{dd.summary}</span>
+              <lightning-icon icon-name="utility:down" size="xx-small" alternative-text=""></lightning-icon>
+            </button>
+            <template lwc:if={dd.isOpen}>
+              <div class="slds-dropdown slds-dropdown_left ms-panel" role="listbox" aria-multiselectable="true" aria-label={dd.label}>
+                <template lwc:if={dd.isEmpty}>
+                  <p class="ms-empty">No values</p>
+                </template>
+                <template for:each={dd.items} for:item="item">
+                  <label key={item.value} class="ms-option">
+                    <input type="checkbox" data-key={dd.key} data-value={item.value} checked={item.checked} onchange={handleDropdownCheck} />
+                    <span>{item.label}</span>
+                  </label>
+                </template>
+                <template lwc:if={dd.hasSelection}>
+                  <button type="button" class="ms-clear" data-key={dd.key} onclick={clearDropdown}>Clear selection</button>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+      <lightning-combobox class="f-change" label="Skill changes" data-name="changeFilter" value={filters.changeFilter} options={changeOptions} onchange={handleCombo}></lightning-combobox>
+      <lightning-combobox class="f-field" label="Changed field" data-name="changedField" value={filters.changedField} options={changedFieldOptions} onchange={handleCombo}></lightning-combobox>
+      <lightning-input class="f-search" type="search" label="Case number or subject" value={filters.search} onchange={handleSearch}></lightning-input>
+      <lightning-button variant="base" class="f-reset" label={resetLabel} onclick={handleReset}></lightning-button>
+    </section>
+
+    <div class="body">
+      <template lwc:if={isLoading}>
+        <lightning-spinner alternative-text="Loading dashboard" size="medium"></lightning-spinner>
+      </template>
+
+      <template lwc:if={errorMessage}>
+        <div class="notice notice-error" role="alert">
+          <lightning-icon icon-name="utility:error" size="x-small" variant="error" alternative-text="Error"></lightning-icon>
+          <span>{errorMessage}</span>
+        </div>
+      </template>
+
+      <template lwc:if={hasData}>
+        <template lwc:if={data.truncated}>
+          <div class="notice notice-warn">
+            <lightning-icon icon-name="utility:warning" size="x-small" variant="warning" alternative-text="Warning"></lightning-icon>
+            <span>More cases match than the dashboard loads at once (2,000). Narrow the date range or filters to see them all.</span>
+          </div>
+        </template>
+        <template lwc:if={historyOff}>
+          <div class="notice">
+            <lightning-icon icon-name="utility:info" size="x-small" alternative-text=""></lightning-icon>
+            <span>History tracking is off for Case Skill, so changes are counted from new skill records only; edits to an existing record aren't recorded.</span>
+          </div>
+        </template>
+
+        <!-- KPI tiles -->
+        <section class="kpis" aria-label="Summary">
+          <template for:each={kpis} for:item="k">
+            <div key={k.key} class="kpi">
+              <div class="kpi-label">{k.label}</div>
+              <div class="kpi-value">{k.value}</div>
+              <div class="kpi-note">{k.note}</div>
+            </div>
+          </template>
+          <div class="kpi">
+            <div class="kpi-label">Changes by field</div>
+            <ul class="kpi-list">
+              <template for:each={fieldBreakdown} for:item="b">
+                <li key={b.key}>{b.text}</li>
+              </template>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Case table -->
+        <section class="table-section">
+          <div class="table-head">
+            <h2 class="section-title">Open cases</h2>
+            <span class="muted">{rowCountLabel}</span>
+          </div>
+          <template lwc:if={isEmpty}>
+            <div class="empty-state">
+              <lightning-icon icon-name="utility:filterList" size="small" alternative-text=""></lightning-icon>
+              <p>No cases match these filters.</p>
+            </div>
+          </template>
+          <template lwc:else>
+            <div class="table-wrap">
+              <lightning-datatable
+                key-field="caseId"
+                data={tableRows}
+                columns={columns}
+                hide-checkbox-column
+                sorted-by={sortedBy}
+                sorted-direction={sortDirection}
+                onsort={handleSort}
+              ></lightning-datatable>
+            </div>
+            <nav class="pager" aria-label="Case table pages">
+              <span class="muted">{pageRangeLabel}</span>
+              <template lwc:if={showPagination}>
+                <div class="pager-controls">
+                  <lightning-button-icon icon-name="utility:chevronleft" variant="border-filled" size="small" alternative-text="Previous page" title="Previous page" disabled={isFirstPage} onclick={previousPage}></lightning-button-icon>
+                  <template for:each={pageButtons} for:item="b">
+                    <template lwc:if={b.isGap}>
+                      <span key={b.key} class="page-gap" aria-hidden="true">…</span>
+                    </template>
+                    <template lwc:else>
+                      <button key={b.key} type="button" class={b.className} data-page={b.page} aria-current={b.ariaCurrent} aria-label={b.ariaLabel} onclick={goToPage}>{b.label}</button>
+                    </template>
+                  </template>
+                  <lightning-button-icon icon-name="utility:chevronright" variant="border-filled" size="small" alternative-text="Next page" title="Next page" disabled={isLastPage} onclick={nextPage}></lightning-button-icon>
+                </div>
+              </template>
+            </nav>
+          </template>
+        </section>
+      </template>
+    </div>
+  </article>
+
+</template>

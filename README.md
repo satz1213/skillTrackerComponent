@@ -1,0 +1,61 @@
+# Case Skill Tracker
+
+A Lightning Web Component dashboard (`caseSkillDashboard`) that shows the skill history of **open cases**: how each case's **Skill Region** and **Skill Priority** changed over time, with filters and a paginated case table. It is built for the Home page or an App page.
+
+## What it reads
+
+| Object / field | Use |
+| --- | --- |
+| `Case_Skill__c` | One record per skill assignment for a case |
+| `Case_Skill__c.Tracking_Case_Id__c` | Text field holding the case's 15- or 18-character Id (the link to Case) |
+| `Case_Skill__c.Skill_Region__c` | Skill region |
+| `Case_Skill__c.Skill_Priority__c` | Skill priority (for example P-Escalated, P1, P2, P3) |
+| `Case_Skill__History` | Optional: in-place edits, when field history tracking is on for Case Skill |
+
+A case's **newest** Case Skill record holds its current values. A new Case Skill record for a case counts as a skill change, and so does a tracked edit to an existing record. Closed cases are never shown.
+
+No objects or fields are created: the component uses the fields above as they already exist in the org.
+
+## Dashboard
+
+- **Filters:** date range (skill activity), current Skill Priority, record type, Skill Region, skill changes (any, changed at least once, multiple changes, never changed), changed field, and case number or subject search.
+- **Summary:** open cases with skill records, cases with a skill change, cases with multiple changes, total changes, and changes per field.
+- **Table:** 10 cases per page. Columns: case, subject, record type, owner, current value and change history for each field, skill record count, change count and last change date. Columns sort; Skill Priority sorts P-Escalated, then P1, P2, P3.
+
+## Files
+
+```
+force-app/main/default/
+  lwc/caseSkillDashboard/                      the dashboard component
+  classes/CaseSkillDashboardController.cls     dashboard data and filter options
+  classes/CaseSkillHistoryController.cls       per-case skill history logic
+  classes/*Test.cls                            Apex tests
+  permissionsets/Case_Skill_Dashboard_Access   access to the Apex classes
+manifest/client-package.xml                    the deploy manifest
+```
+
+## Deploy
+
+```
+sf project deploy start --manifest manifest/client-package.xml --target-org <alias> \
+  --test-level RunSpecifiedTests --tests CaseSkillDashboardControllerTest --tests CaseSkillHistoryControllerTest
+```
+
+Then:
+
+1. Assign the **Case Skill Dashboard Access** permission set to dashboard users. They also need read access to Case, Case Skill, and the Skill Region, Skill Priority and Tracking Case Id fields.
+2. Add **Case Skill History Dashboard** to a Home page or App page in Lightning App Builder.
+3. Optional: turn on field history tracking for Skill Region and Skill Priority on Case Skill, so that edits to existing records count as changes.
+
+### Test requirements
+
+The tests create Cases with only a Subject, and Case Skill records with only the three fields above set. They take values from the org's own picklists, so Skill Region needs at least 2 active values and Skill Priority at least 3. A validation rule, required field or automation that blocks those inserts will fail the tests.
+
+## Component settings (App Builder)
+
+| Setting | Default |
+| --- | --- |
+| Title | Case Skill History |
+| Case Skill fields | `Skill_Region__c,Skill_Priority__c` |
+| Skill priority field | `Skill_Priority__c` (always included, even if left out of the field list) |
+| Cases per page | 10 |
