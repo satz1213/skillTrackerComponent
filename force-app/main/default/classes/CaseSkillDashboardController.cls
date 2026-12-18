@@ -486,13 +486,17 @@ public with sharing class CaseSkillDashboardController {
                         continue;
                     }
                     if (e.kind == 'assigned') {
-                        paths[fi].add(display(ch.newValue));
+                        if (ch.newValue != null) {
+                            paths[fi].add(ch.newValue);
+                        }
                         continue;
                     }
                     if (!ch.changed) {
                         continue;
                     }
-                    paths[fi].add(display(ch.newValue));
+                    if (ch.newValue != null) {
+                        paths[fi].add(ch.newValue);
+                    }
                     if (!counts(ch.fieldApiName)) {
                         continue;
                     }
@@ -526,10 +530,6 @@ public with sharing class CaseSkillDashboardController {
             }
             return -1;
         }
-    }
-
-    private static String display(String value) {
-        return value == null ? 'Blank' : value;
     }
 
     /** "HR → Finance → Sales"; long paths keep the first value and the last few. */

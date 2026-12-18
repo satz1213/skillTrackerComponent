@@ -129,6 +129,69 @@ private class CaseSkillHistoryControllerTest {
         Assert.areEqual(label('Skill_Practice__c', 2), h.fields[1].currentValue);
     }
 
+    private static SObject newBlankSkill(String trackingId, Integer region, Datetime createdAt) {
+        SObject s = Schema.getGlobalDescribe().get('Case_Skill__c').newSObject();
+        s.put(CaseSkillHistoryController.TRACKING_FIELD, trackingId);
+        s.put('Skill_Region__c', value('Skill_Region__c', region));
+        insert s;
+        Test.setCreatedDate(s.Id, createdAt);
+        return s;
+    }
+
+    /** P1, then a new record created blank and filled in with P2: one change, P1 -> P2. */
+    @IsTest
+    static void blankValueIsNotAChange() {
+        Case c = newCase();
+        Datetime t0 = Datetime.now().addDays(-3);
+        newSkill(c.Id, 0, 0, t0);
+        SObject blank = newBlankSkill(c.Id, 0, t0.addDays(1));
+        Id userId = UserInfo.getUserId();
+        List<CaseSkillHistoryController.HistoryRow> rows = new List<CaseSkillHistoryController.HistoryRow>{
+            new CaseSkillHistoryController.HistoryRow(blank.Id, 'Skill_Practice__c', null, value('Skill_Practice__c', 1), t0.addDays(1).addMinutes(1), userId, 'Flow')
+        };
+
+        CaseSkillHistoryController.SkillHistory h = CaseSkillHistoryController.build(
+            CaseSkillHistoryController.resolveFields(FIELDS),
+            reload(c.Id),
+            rows
+        );
+
+        Assert.areEqual(1, h.totalChanges, 'the blank step is not counted');
+        Assert.areEqual(3, h.events.size(), 'assigned, reassigned (no change), updated');
+        Assert.isFalse(h.events[1].changes[1].changed, 'a record created blank keeps the previous value');
+        Assert.areEqual(label('Skill_Practice__c', 0), h.events[1].changes[1].newValue);
+        Assert.areEqual('updated', h.events[2].kind);
+        Assert.areEqual(label('Skill_Practice__c', 0), h.events[2].changes[0].oldValue, 'compared with the last real value, not Blank');
+        Assert.areEqual(label('Skill_Practice__c', 1), h.events[2].changes[0].newValue);
+        Assert.areEqual(label('Skill_Practice__c', 1), h.fields[1].currentValue);
+    }
+
+    /** First record created blank, then filled in: that is the assignment, not a change. Clearing is ignored. */
+    @IsTest
+    static void firstValueFilledInLaterIsTheAssignment() {
+        Case c = newCase();
+        Datetime t0 = Datetime.now().addDays(-3);
+        SObject first = newBlankSkill(c.Id, 0, t0);
+        newSkill(c.Id, 0, 1, t0.addDays(1));
+        Id userId = UserInfo.getUserId();
+        List<CaseSkillHistoryController.HistoryRow> rows = new List<CaseSkillHistoryController.HistoryRow>{
+            new CaseSkillHistoryController.HistoryRow(first.Id, 'Skill_Practice__c', null, value('Skill_Practice__c', 0), t0.addMinutes(1), userId, 'Flow'),
+            new CaseSkillHistoryController.HistoryRow(first.Id, 'Skill_Practice__c', value('Skill_Practice__c', 0), value('Skill_Practice__c', 0), t0.addMinutes(2), userId, 'Flow'),
+            new CaseSkillHistoryController.HistoryRow(first.Id, 'Skill_Practice__c', value('Skill_Practice__c', 0), null, t0.addMinutes(3), userId, 'Flow')
+        };
+
+        CaseSkillHistoryController.SkillHistory h = CaseSkillHistoryController.build(
+            CaseSkillHistoryController.resolveFields(FIELDS),
+            reload(c.Id),
+            rows
+        );
+
+        Assert.areEqual(2, h.events.size(), 'assigned and reassigned only');
+        Assert.areEqual(label('Skill_Practice__c', 0), h.events[0].changes[1].newValue, 'filled-in value belongs to the assignment');
+        Assert.areEqual(1, h.totalChanges, 'only the reassignment counts');
+        Assert.areEqual(label('Skill_Practice__c', 0), h.events[1].changes[1].oldValue);
+    }
+
     @IsTest
     static void resolvesFieldsAndIds() {
         List<Schema.DescribeFieldResult> fields = CaseSkillHistoryController.resolveFields(

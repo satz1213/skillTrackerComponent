@@ -249,8 +249,11 @@ public with sharing class CaseSkillHistoryController {
         }
         steps.sort();
 
+        // state = each field's last real (non-blank) value for the case. A blank value means
+        // "not set yet", not a skill change, so it never replaces a real value.
         Map<String, String> state = new Map<String, String>();
         Boolean first = true;
+        ChangeEvent assignedEvent;
         for (Step step : steps) {
             if (step.record != null) {
                 SObject rec = step.record;
@@ -272,6 +275,9 @@ public with sharing class CaseSkillHistoryController {
                         ? initial.get(key)
                         : currentValue(rec, dfr);
                     String oldValue = state.get(key);
+                    if (newValue == null) {
+                        newValue = oldValue; // created blank: keeps the previous value
+                    }
                     Boolean changed = first
                         ? newValue != null
                         : oldValue != newValue;
@@ -293,6 +299,9 @@ public with sharing class CaseSkillHistoryController {
                     state.put(key, newValue);
                 }
                 result.events.add(event);
+                if (first) {
+                    assignedEvent = event;
+                }
                 first = false;
             } else {
                 HistoryRow head = step.rows[0];
@@ -311,25 +320,53 @@ public with sharing class CaseSkillHistoryController {
                         continue;
                     }
                     String newValue = formatValue(row.newValue, dfr);
-                    event.changes.add(
-                        new FieldChange(
-                            dfr.getName(),
-                            formatValue(row.oldValue, dfr),
-                            newValue,
-                            true
-                        )
-                    );
+                    String oldValue = state.get(key);
+                    if (newValue == null || newValue == oldValue) {
+                        continue; // cleared, or set to the value it already had: not a change
+                    }
                     FieldInfo info = infoByKey.get(key);
                     info.currentSince = step.at;
-                    countChange(result, info, row.userName);
                     state.put(key, newValue);
+                    if (oldValue == null) {
+                        // The field's first value, filled in after the record was created
+                        // blank: part of the initial assignment, not a change.
+                        fillAssignment(assignedEvent, dfr.getName(), newValue);
+                        continue;
+                    }
+                    event.changes.add(
+                        new FieldChange(dfr.getName(), oldValue, newValue, true)
+                    );
+                    countChange(result, info, row.userName);
                 }
                 if (!event.changes.isEmpty()) {
                     result.events.add(event);
                 }
             }
         }
+        // The newest record may still be blank: show the last real value instead.
+        for (FieldInfo info : result.fields) {
+            if (info.currentValue == null) {
+                info.currentValue = state.get(info.apiName.toLowerCase());
+            }
+        }
         return result;
+    }
+
+    /** Puts a field's first value into the "assigned" event when it was filled in after creation. */
+    private static void fillAssignment(
+        ChangeEvent assigned,
+        String fieldApiName,
+        String value
+    ) {
+        if (assigned == null) {
+            return;
+        }
+        for (FieldChange fc : assigned.changes) {
+            if (fc.fieldApiName == fieldApiName && fc.newValue == null) {
+                fc.newValue = value;
+                fc.changed = true;
+            }
+        }
     }
 
     private static void countChange(
