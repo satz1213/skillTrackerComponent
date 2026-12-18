@@ -5,7 +5,9 @@ import getFilterOptions from "@salesforce/apex/CaseSkillDashboardController.getF
 import getDashboard from "@salesforce/apex/CaseSkillDashboardController.getDashboard";
 import getCaseHistory from "@salesforce/apex/CaseSkillDashboardController.getCaseHistory";
 
-const DEFAULT_FIELDS = "Skill_Region__c,Skill_Priority__c";
+/** The Case Skill fields the dashboard tracks. Fixed here so a page setting can't override them. */
+const SKILL_FIELDS = ["Skill_Practice__c", "Skill_Region__c", "Skill_Priority__c"];
+const PRIORITY_FIELD = "Skill_Priority__c";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const RANGE_OPTIONS = [
@@ -56,9 +58,7 @@ function pct(part, whole) {
 
 export default class CaseSkillDashboard extends LightningElement {
   @api cardTitle = "Case Skill History";
-  @api fieldApiNames = DEFAULT_FIELDS;
   @api pageSize = 10;
-  @api priorityFieldApiName = "Skill_Priority__c";
 
   rangeOptions = RANGE_OPTIONS;
   changeOptions = CHANGE_OPTIONS;
@@ -81,18 +81,8 @@ export default class CaseSkillDashboard extends LightningElement {
 
   // ------------------------------------------------------------------ data
 
-  /** Configured fields, plus the skill priority field even when a page's saved list leaves it out. */
-  get fieldList() {
-    const fields = (this.fieldApiNames || DEFAULT_FIELDS)
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const priority = (this.priorityFieldApiName || "").trim();
-    if (priority && !fields.some((f) => f.toLowerCase() === priority.toLowerCase())) {
-      fields.push(priority);
-    }
-    return fields;
-  }
+  /** Skill Practice, Skill Region and Skill Priority. */
+  fieldList = SKILL_FIELDS;
 
   @wire(getFilterOptions, { fieldApiNames: "$fieldList" })
   wiredOptions({ data, error }) {
@@ -257,12 +247,12 @@ export default class CaseSkillDashboard extends LightningElement {
     return this.filters.range === "custom";
   }
   isPriorityField(apiName) {
-    return (apiName || "").toLowerCase() === (this.priorityFieldApiName || "").toLowerCase();
+    return (apiName || "").toLowerCase() === PRIORITY_FIELD.toLowerCase();
   }
 
   /**
    * The multi-select filters in display order: current skill priority, record type, then the
-   * other skill fields (Skill Region).
+   * other skill fields (Skill Practice, Skill Region).
    */
   get dropdowns() {
     const fields = this.options?.fields || [];
@@ -427,7 +417,7 @@ export default class CaseSkillDashboard extends LightningElement {
 
   /** Index of the skill priority field among the dashboard's fields, or -1. */
   get priorityIndex() {
-    const api = (this.priorityFieldApiName || "").toLowerCase();
+    const api = PRIORITY_FIELD.toLowerCase();
     return (this.data?.fieldApiNames || []).findIndex((n) => n.toLowerCase() === api);
   }
 

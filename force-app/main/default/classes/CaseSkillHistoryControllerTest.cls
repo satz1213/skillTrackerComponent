@@ -7,7 +7,7 @@
 private class CaseSkillHistoryControllerTest {
     private static final List<String> FIELDS = new List<String>{
         'Skill_Region__c',
-        'Skill_Priority__c'
+        'Skill_Practice__c'
     };
 
     /** A valid value for the field: its i-th active picklist value, or text. */
@@ -57,11 +57,11 @@ private class CaseSkillHistoryControllerTest {
         );
     }
 
-    private static SObject newSkill(String trackingId, Integer region, Integer priority, Datetime createdAt) {
+    private static SObject newSkill(String trackingId, Integer region, Integer practice, Datetime createdAt) {
         SObject s = Schema.getGlobalDescribe().get('Case_Skill__c').newSObject();
         s.put(CaseSkillHistoryController.TRACKING_FIELD, trackingId);
         s.put('Skill_Region__c', value('Skill_Region__c', region));
-        s.put('Skill_Priority__c', value('Skill_Priority__c', priority));
+        s.put('Skill_Practice__c', value('Skill_Practice__c', practice));
         insert s;
         Test.setCreatedDate(s.Id, createdAt);
         return s;
@@ -92,11 +92,11 @@ private class CaseSkillHistoryControllerTest {
         Assert.areEqual(2, h.events.size());
         Assert.areEqual('assigned', h.events[0].kind);
         Assert.areEqual('reassigned', h.events[1].kind);
-        Assert.areEqual(1, h.totalChanges, 'only Skill Priority changed');
+        Assert.areEqual(1, h.totalChanges, 'only Skill Practice changed');
         Assert.isFalse(h.events[1].changes[0].changed, 'Skill Region kept its value');
         Assert.isTrue(h.events[1].changes[1].changed);
-        Assert.areEqual(label('Skill_Priority__c', 0), h.events[1].changes[1].oldValue);
-        Assert.areEqual(label('Skill_Priority__c', 1), h.fields[1].currentValue, 'newest record is current');
+        Assert.areEqual(label('Skill_Practice__c', 0), h.events[1].changes[1].oldValue);
+        Assert.areEqual(label('Skill_Practice__c', 1), h.fields[1].currentValue, 'newest record is current');
         Assert.areEqual(1, h.fields[1].changeCount);
     }
 
@@ -107,10 +107,10 @@ private class CaseSkillHistoryControllerTest {
         SObject first = newSkill(c.Id, 1, 1, t0);
         newSkill(c.Id, 1, 2, t0.addDays(3));
         Id userId = UserInfo.getUserId();
-        // The first record started as region 0 / priority 0 and was edited a day later.
+        // The first record started as region 0 / practice 0 and was edited a day later.
         List<CaseSkillHistoryController.HistoryRow> rows = new List<CaseSkillHistoryController.HistoryRow>{
             new CaseSkillHistoryController.HistoryRow(first.Id, 'Skill_Region__c', value('Skill_Region__c', 0), value('Skill_Region__c', 1), t0.addDays(1), userId, 'Agent A'),
-            new CaseSkillHistoryController.HistoryRow(first.Id, 'Skill_Priority__c', value('Skill_Priority__c', 0), value('Skill_Priority__c', 1), t0.addDays(1), userId, 'Agent A'),
+            new CaseSkillHistoryController.HistoryRow(first.Id, 'Skill_Practice__c', value('Skill_Practice__c', 0), value('Skill_Practice__c', 1), t0.addDays(1), userId, 'Agent A'),
             new CaseSkillHistoryController.HistoryRow(first.Id, 'Other__c', 'x', 'y', t0.addDays(2), userId, 'Agent A')
         };
 
@@ -126,13 +126,13 @@ private class CaseSkillHistoryControllerTest {
         Assert.areEqual(2, h.events[1].changes.size(), 'rows from one save are grouped');
         Assert.areEqual('reassigned', h.events[2].kind);
         Assert.areEqual(3, h.totalChanges);
-        Assert.areEqual(label('Skill_Priority__c', 2), h.fields[1].currentValue);
+        Assert.areEqual(label('Skill_Practice__c', 2), h.fields[1].currentValue);
     }
 
     @IsTest
     static void resolvesFieldsAndIds() {
         List<Schema.DescribeFieldResult> fields = CaseSkillHistoryController.resolveFields(
-            new List<String>{ 'Skill_Region__c', ' skill_region__c ', 'Nope__c', null, 'Skill_Priority__c' }
+            new List<String>{ 'Skill_Region__c', ' skill_region__c ', 'Nope__c', null, 'Skill_Practice__c' }
         );
         Assert.areEqual(2, fields.size(), 'duplicates and unknown fields are dropped');
         Assert.areEqual(0, CaseSkillHistoryController.resolveFields(null).size());

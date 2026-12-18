@@ -9,7 +9,8 @@
  *   - each tracked edit to a record is an "updated" skill.
  * The newest record holds the case's current values.
  *
- * Fields are passed in by API name (by default Skill_Region__c and Skill_Priority__c) and only
+ * Fields are passed in by API name (by default Skill_Practice__c, Skill_Region__c and
+ * Skill_Priority__c) and only
  * read through dynamic SOQL, so this class compiles in any org that has Case_Skill__c.
  */
 public with sharing class CaseSkillHistoryController {

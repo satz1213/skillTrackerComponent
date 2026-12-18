@@ -1,12 +1,12 @@
 /**
  * Field values are taken from each field's own picklist (or made up for text fields), so the
- * tests run whatever Skill Region / Skill Priority values the org uses.
+ * tests run whatever Skill Region / Skill Practice values the org uses.
  */
 @IsTest
 private class CaseSkillDashboardControllerTest {
     private static final List<String> FIELDS = new List<String>{
         'Skill_Region__c',
-        'Skill_Priority__c'
+        'Skill_Practice__c'
     };
 
     private class Fixture {
@@ -46,16 +46,16 @@ private class CaseSkillDashboardControllerTest {
         return Schema.SObjectType.Case_Skill__c.fields.getMap().get(fieldName).getDescribe();
     }
 
-    private static SObject skill(String trackingId, Integer region, Integer priority) {
+    private static SObject skill(String trackingId, Integer region, Integer practice) {
         SObject s = Schema.getGlobalDescribe().get('Case_Skill__c').newSObject();
         s.put(CaseSkillHistoryController.TRACKING_FIELD, trackingId);
         s.put('Skill_Region__c', value('Skill_Region__c', region));
-        s.put('Skill_Priority__c', value('Skill_Priority__c', priority));
+        s.put('Skill_Practice__c', value('Skill_Practice__c', practice));
         return s;
     }
 
     /**
-     * Case A: priority 0 -> 1, then region 0 -> 1 with priority 1 -> 2 together (two changes).
+     * Case A: practice 0 -> 1, then region 0 -> 1 with practice 1 -> 2 together (two changes).
      * Case B: one skill record, never changed.
      */
     private static Fixture setup() {
@@ -104,7 +104,7 @@ private class CaseSkillDashboardControllerTest {
         Assert.areEqual(1, r.casesMultipleChanges);
         Assert.areEqual(2, r.totalChanges, 'a reassignment changing two fields is one change');
         Assert.areEqual(1, r.changesByField[0].count, 'Skill Region changed once');
-        Assert.areEqual(2, r.changesByField[1].count, 'Skill Priority changed twice');
+        Assert.areEqual(2, r.changesByField[1].count, 'Skill Practice changed twice');
 
         CaseSkillDashboardController.CaseRow changedRow;
         for (CaseSkillDashboardController.CaseRow row : r.rows) {
@@ -115,7 +115,7 @@ private class CaseSkillDashboardControllerTest {
         Assert.isNotNull(changedRow);
         Assert.areEqual(3, changedRow.skillRecordCount, '15- and 18-char Ids both match');
         Assert.areEqual(
-            label('Skill_Priority__c', 0) + ' → ' + label('Skill_Priority__c', 1) + ' → ' + label('Skill_Priority__c', 2),
+            label('Skill_Practice__c', 0) + ' → ' + label('Skill_Practice__c', 1) + ' → ' + label('Skill_Practice__c', 2),
             changedRow.paths[1]
         );
         Assert.areEqual(label('Skill_Region__c', 1), changedRow.currentValues[0], 'newest record is current');
@@ -135,7 +135,7 @@ private class CaseSkillDashboardControllerTest {
         CaseSkillDashboardController.DashboardResult currentPriority = run(
             new Map<String, Object>{
                 'currentValues' => new Map<String, Object>{
-                    'Skill_Priority__c' => new List<String>{ label('Skill_Priority__c', 0) }
+                    'Skill_Practice__c' => new List<String>{ label('Skill_Practice__c', 0) }
                 }
             }
         );
@@ -197,8 +197,8 @@ private class CaseSkillDashboardControllerTest {
         Assert.areEqual(3, d.events.size());
         Assert.areEqual('reassigned', d.events[0].kind, 'newest first');
         Assert.areEqual('assigned', d.events[2].kind);
-        Assert.areEqual(label('Skill_Priority__c', 1), d.events[0].changes[1].oldValue);
-        Assert.areEqual(label('Skill_Priority__c', 2), d.events[0].changes[1].newValue);
+        Assert.areEqual(label('Skill_Practice__c', 1), d.events[0].changes[1].oldValue);
+        Assert.areEqual(label('Skill_Practice__c', 2), d.events[0].changes[1].newValue);
         Assert.areEqual(label('Skill_Region__c', 1), d.fields[0].currentValue);
         Assert.areEqual(2, d.fields[1].changeCount);
         Assert.isNotNull(d.events[0].userName);
@@ -220,9 +220,13 @@ private class CaseSkillDashboardControllerTest {
     @IsTest
     static void returnsFilterOptions() {
         CaseSkillDashboardController.FilterOptions options = CaseSkillDashboardController.getFilterOptions(null);
-        Assert.areEqual(2, options.fields.size(), 'Skill Region and Skill Priority by default');
-        Assert.areEqual('Skill_Region__c', options.fields[0].apiName);
-        Assert.areEqual('Skill_Priority__c', options.fields[1].apiName);
+        Set<String> names = new Set<String>();
+        for (CaseSkillDashboardController.FieldOptions f : options.fields) {
+            names.add(f.apiName);
+        }
+        Assert.isTrue(names.contains('Skill_Practice__c'), 'Skill Practice is a default field');
+        Assert.isTrue(names.contains('Skill_Region__c'), 'Skill Region is a default field');
+        Assert.areEqual('Skill_Practice__c', options.fields[0].apiName, 'Skill Practice comes first');
         Assert.isNotNull(options.historyTracked);
     }
 

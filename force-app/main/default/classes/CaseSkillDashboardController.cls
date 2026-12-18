@@ -17,7 +17,7 @@ public with sharing class CaseSkillDashboardController {
     private static final Integer MAX_SKILL_ROWS = 20000;
     private static final Integer MAX_HISTORY_ROWS = 20000;
     private static final Integer MAX_PATH_VALUES = 6;
-    private static final String DEFAULT_FIELDS = 'Skill_Region__c,Skill_Priority__c';
+    private static final String DEFAULT_FIELDS = 'Skill_Practice__c,Skill_Region__c,Skill_Priority__c';
 
     // ------------------------------------------------------------------ filter options
 
@@ -406,7 +406,7 @@ public with sharing class CaseSkillDashboardController {
 
         /**
          * Skill changes for a case: reassignments and edits that changed a counted field. One
-         * reassignment that changes Skill Region and Skill Priority together is one change.
+         * reassignment that changes Skill Practice and Skill Region together is one change.
          */
         public Integer relevantChanges(CaseSkillHistoryController.SkillHistory h) {
             Integer n = 0;

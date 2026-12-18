@@ -12,13 +12,6 @@
     <targetConfigs>
         <targetConfig targets="lightning__AppPage,lightning__HomePage">
             <property name="cardTitle" type="String" label="Title" default="Case Skill History" />
-            <property
-                name="fieldApiNames"
-                type="String"
-                label="Case Skill fields (API names, comma-separated)"
-                default="Skill_Region__c,Skill_Priority__c"
-            />
-            <property name="priorityFieldApiName" type="String" label="Skill priority field (API name)" default="Skill_Priority__c" />
             <property name="pageSize" type="Integer" label="Cases per page" default="10" min="5" max="100" />
         </targetConfig>
     </targetConfigs>

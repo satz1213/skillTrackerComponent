@@ -1,6 +1,6 @@
 # Case Skill Tracker
 
-A Lightning Web Component dashboard (`caseSkillDashboard`) that shows the skill history of **open cases**: how each case's **Skill Region** and **Skill Priority** changed over time, with filters and a paginated case table. It is built for the Home page or an App page.
+A Lightning Web Component dashboard (`caseSkillDashboard`) that shows the skill history of **open cases**: how each case's **Skill Practice**, **Skill Region** and **Skill Priority** changed over time, with filters and a paginated case table. It is built for the Home page or an App page.
 
 ## What it reads
 
@@ -8,6 +8,7 @@ A Lightning Web Component dashboard (`caseSkillDashboard`) that shows the skill 
 | --- | --- |
 | `Case_Skill__c` | One record per skill assignment for a case |
 | `Case_Skill__c.Tracking_Case_Id__c` | Text field holding the case's 15- or 18-character Id (the link to Case) |
+| `Case_Skill__c.Skill_Practice__c` | Skill practice (the skill itself) |
 | `Case_Skill__c.Skill_Region__c` | Skill region |
 | `Case_Skill__c.Skill_Priority__c` | Skill priority (for example P-Escalated, P1, P2, P3) |
 | `Case_Skill__History` | Optional: in-place edits, when field history tracking is on for Case Skill |
@@ -18,10 +19,10 @@ No objects or fields are created: the component uses the fields above as they al
 
 ## Dashboard
 
-- **Filters:** date range (skill activity), current Skill Priority, record type, Skill Region, skill changes (any, changed at least once, multiple changes, never changed), changed field, and case number or subject search.
+- **Filters:** date range (skill activity), current Skill Priority, record type, Skill Practice, Skill Region, skill changes (any, changed at least once, multiple changes, never changed), changed field, and case number or subject search.
 - **Summary:** open cases with skill records, cases with a skill change, cases with multiple changes, total changes, and changes per field.
 - **Table:** 10 cases per page. Columns: case, subject, record type, owner, current value and change history for each field, skill record count, change count and last change date. Columns sort; Skill Priority sorts P-Escalated, then P1, P2, P3.
-- **View details:** a button on each row opens the case's full skill history: current Skill Region and Skill Priority, then every assignment, reassignment and tracked edit (newest first) with old → new values, date, user and a link to the skill record.
+- **View details:** a button on each row opens the case's full skill history: current Skill Practice, Skill Region and Skill Priority, then every assignment, reassignment and tracked edit (newest first) with old → new values, date, user and a link to the skill record.
 
 ## Files
 
@@ -44,19 +45,19 @@ sf project deploy start --manifest manifest/client-package.xml --target-org <ali
 
 Then:
 
-1. Assign the **Case Skill Dashboard Access** permission set to dashboard users. They also need read access to Case, Case Skill, and the Skill Region, Skill Priority and Tracking Case Id fields.
+1. Assign the **Case Skill Dashboard Access** permission set to dashboard users. They also need read access to Case, Case Skill, and the Skill Practice, Skill Region, Skill Priority and Tracking Case Id fields.
 2. Add **Case Skill History Dashboard** to a Home page or App page in Lightning App Builder.
-3. Optional: turn on field history tracking for Skill Region and Skill Priority on Case Skill, so that edits to existing records count as changes.
+3. Optional: turn on field history tracking for Skill Practice, Skill Region and Skill Priority on Case Skill, so that edits to existing records count as changes.
 
 ### Test requirements
 
-The tests create Cases with only a Subject, and Case Skill records with only the three fields above set. They take values from the org's own picklists, so Skill Region needs at least 2 active values and Skill Priority at least 3. A validation rule, required field or automation that blocks those inserts will fail the tests.
+The tests create Cases with only a Subject, and Case Skill records with only Tracking Case Id, Skill Region and Skill Practice set. They take values from the org's own picklists, so Skill Region needs at least 2 active values and Skill Practice at least 3. A validation rule, required field or automation that blocks those inserts will fail the tests.
 
 ## Component settings (App Builder)
+
+The tracked fields (Skill Practice, Skill Region, Skill Priority) are fixed in the component, so no page setting can change them. The settings are:
 
 | Setting | Default |
 | --- | --- |
 | Title | Case Skill History |
-| Case Skill fields | `Skill_Region__c,Skill_Priority__c` |
-| Skill priority field | `Skill_Priority__c` (always included, even if left out of the field list) |
 | Cases per page | 10 |
